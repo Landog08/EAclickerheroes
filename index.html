@@ -283,7 +283,7 @@ function showResult(k,live){
   document.querySelectorAll(".ch").forEach((b,i)=>{b.disabled=true;if(i===rk)b.classList.add("right");else if(i===k)b.classList.add("wrong")});
   $("fb").className=right?"ok":"no";$("fb").style.display="block";
   $("fbh").textContent=right?"Correct":`Not quite · answer is ${L[rk]}`;
-  $("fbt").innerHTML=(q.e?`<p>${esc(q.e)}</p>`:"")+(c.msg?`<p style="font-weight:800">${esc(c.msg)}</p>`:"");
+  $("fbt").innerHTML=(!right&&q.d&&q.d[c.order[k]]?`<p><b>Why ${L[k]} is wrong:</b> ${esc(q.d[c.order[k]])}</p>`:"")+(q.s?`<p style="font-size:13px;opacity:.75">Source: ${esc(q.s)}</p>`:"")+(q.e?`<p>${esc(q.e)}</p>`:"")+(c.msg?`<p style="font-weight:800">${esc(c.msg)}</p>`:"");
   if(live){drawAll();save();$("next").focus({preventScroll:true})}
 }
 
@@ -362,7 +362,8 @@ function toQ(o){
   const get=l=>{for(const k of l)if(N[k]!=null&&String(o[N[k]]).trim()!=="")return o[N[k]];return null};
   const stem=get(["question","prompt","stem","q","questiontext","text"]);
   let ch=[];const arr=get(["choices","options","answers"]);
-  if(Array.isArray(arr))ch=arr.map(String);else if(typeof arr==="string"&&arr.includes("|"))ch=arr.split("|");
+  if(Array.isArray(arr))ch=arr.map(String);
+  else if(arr&&typeof arr==="object")ch=Object.keys(arr).sort().map(k=>String(arr[k]??""));else if(typeof arr==="string"&&arr.includes("|"))ch=arr.split("|");
   if(!ch.length)ch=keys.filter(k=>/^(option|opt|choice)?([a-f]|[1-6])$/.test(norm(k))).sort((x,y)=>norm(x).slice(-1).localeCompare(norm(y).slice(-1))).map(k=>String(o[k]??""));
   ch=ch.map(s=>s.trim()).filter(Boolean);
   const ans=get(["answer","correct","correctanswer","key","answerkey","correctoption","correctchoice","solution"]);
@@ -372,7 +373,9 @@ function toQ(o){
   else if(/^[a-f]$/i.test(s))a=L.indexOf(s.toUpperCase());else if(/^[1-6]$/.test(s))a=+s-1;
   else a=ch.findIndex(c=>c.toLowerCase()===raw.toLowerCase());
   if(a<0||a>=ch.length)return{err:`answer "${raw}" doesn't match a choice`};
-  return{q:String(stem).trim(),c:ch,a,t:String(get(["topic","domain","section","category","unit","chapter","subject"])||"General").trim(),e:String(get(["explanation","rationale","why","reason","citation","reference","notes"])||"").trim()};
+  const da=get(["distractoranalysis","distractors","whywrong"]),d=[];if(da&&typeof da==="object")Object.keys(da).forEach(k=>{const i=/^[a-f]$/i.test(k)?L.indexOf(k.toUpperCase()):(/^[1-6]$/.test(k)?+k-1:-1);if(i>=0)d[i]=String(da[k])});
+  const id=get(["id","qid","questionid"]),src=get(["source","citation","reference"]);
+  return{...(id!=null?{id:String(id)}:{}),...(d.length?{d}:{}),...(src?{s:String(src)}:{}),q:String(stem).trim(),c:ch,a,t:String(get(["topic","domain","section","category","unit","chapter","subject"])||"General").trim(),e:String(get(["explanation","rationale","why","reason","notes"])||"").trim()};
 }
 function parseBank(txt){
   txt=txt.replace(/^\uFEFF/,"").trim();let rows;
