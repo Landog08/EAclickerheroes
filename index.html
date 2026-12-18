@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit Idle</title>
+<meta name="claude:search" content="An idle clicker game for drilling Enrolled Agent exam questions. Hire tax-office heroes for passive damage, but only correct answers break boss seals, unlock offline earnings and earn ascension credits. Load a question bank from CSV or JSON. Similar to incremental games like Clicker Heroes or Cookie Clicker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f3b3a;--deep:#08262a;--panel:#14504e;--parch:#f6ecd2;--ink:#22180f;--txt:#eaf6f2;--dim:#a9cfc8;--hot:#ff6b4a;--gold:#ffd24a;--ok:#7ee0c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px}
+button:disabled{cursor:not-allowed;opacity:.45}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.btn{background:var(--parch);color:var(--ink);font-weight:800}
+.ghost{background:transparent;color:var(--txt);border:2px solid var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);border-bottom:4px solid #000}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-block:12px}
+header h1{font-size:clamp(32px,5vw,42px);color:var(--parch)}
+.res{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline}
+.res div{font-size:13px;color:var(--dim)}
+.res b{display:block;font:700 22px "Pixelify Sans";color:var(--txt)}
+.res .g b{color:var(--gold)}
+</style>
+<header><div class="wrap">
+  <h1>Audit Idle</h1>
+  <div class="res">
+    <div class="g">Gold<b id="gold">0</b></div>
+    <div>Hero DPS<b id="dps">0</b></div>
+    <div>Zone<b id="zone">1</b></div>
+    <div>Credits<b id="souls">0</b></div>
+  </div>
+  <button class="btn" id="openImp">Load question bank</button>
+</div></header>
+
+<style>
+.main{background:linear-gradient(90deg,#1c5c4f 0 50%,var(--parch) 50%)}
+.main .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+@media(max-width:760px){.main{background:none}.main .wrap{grid-template-columns:minmax(0,1fr);padding:0}}
+.field{background:linear-gradient(#2a7a66 0 64%,#3c5a2c 64%);padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;overflow:hidden}
+.field svg{width:min(230px,55vw);height:auto;filter:drop-shadow(0 10px 0 rgba(0,0,0,.3))}
+.mn{font:700 22px "Pixelify Sans";color:var(--parch);text-align:center}
+.bar{width:min(320px,80%);height:16px;background:#000;border:2px solid #000;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot)}
+.sub{font-size:14px;color:#e3f3ee;text-align:center}
+.seals{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.seals span{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid #000}
+.seals span.off{background:#000;opacity:.35}
+.zb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.debuff{font-weight:800;color:var(--hot);background:#000;padding:2px 10px;border-radius:6px;display:none}
+.pop{position:absolute;font:700 26px "Pixelify Sans";color:var(--gold);pointer-events:none;animation:up 1s forwards;text-shadow:0 2px 0 #000}
+@keyframes up{to{opacity:0;transform:translateY(-70px)}}
+.bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.hit{animation:sh .3s}@keyframes sh{30%{transform:translateX(-7px)}60%{transform:translateX(7px)}}
+.qa{background:var(--parch);color:var(--ink);padding:20px 16px}
+.tag{display:inline-block;font-size:13px;font-weight:800;background:var(--ink);color:var(--parch);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+#mode{font-size:14px;font-weight:700;margin:0 0 8px;color:#7a3218}
+#stem{font-size:18px;font-weight:600;margin:0 0 14px;white-space:pre-wrap}
+#choices{display:grid;gap:8px}
+.ch{background:#fff;color:var(--ink);text-align:left;border:3px solid var(--ink);display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.ch b{font-family:"Pixelify Sans";flex:none}
+.ch:hover:not(:disabled){background:#fff6df}
+.ch.right{background:#c9f2ea;border-color:#1f8a7c;opacity:1}.ch.wrong{background:#ffd5cb;border-color:#c23a1d;opacity:1}
+#fb{margin-top:12px;display:none;border-left:6px solid var(--ink);padding:10px 12px;background:#fff;border-radius:6px}
+#fb.ok{border-color:#1f8a7c}#fb.no{border-color:#c23a1d}
+#fb h3{font-size:20px;margin-bottom:4px}#fb p{margin:0 0 6px}
+#next{background:var(--ink);color:var(--parch);font-weight:800;margin-top:4px}
+.hint{font-size:13px;color:#6b5a4a;margin:10px 0 0}
+</style>
+<section class="main"><div class="wrap">
+  <div class="field" id="field">
+    <svg id="mon" class="bob" viewBox="0 0 120 140" aria-label="Monster"></svg>
+    <div class="mn" id="mname">—</div>
+    <div class="bar" id="hpbar"><i id="mhp" style="width:100%"></i></div>
+    <div class="seals" id="seals"></div>
+    <div class="sub" id="msub">—</div>
+    <div class="debuff" id="debuff">Heroes shaken: half damage</div>
+    <div class="zb">
+      <button class="ghost" id="prevZ" aria-label="Previous zone">◀ Zone</button>
+      <button class="btn" id="boss">Challenge boss</button>
+      <button class="ghost" id="nextZ" aria-label="Next zone">Zone ▶</button>
+    </div>
+  </div>
+  <div class="qa">
+    <p id="mode"></p>
+    <span class="tag" id="qtopic">Topic</span>
+    <p id="stem">…</p>
+    <div id="choices"></div>
+    <div id="fb"><h3 id="fbh"></h3><div id="fbt"></div><button id="next">Next question (Enter)</button></div>
+    <p class="hint">A correct answer instantly kills a normal monster and pays a 15× bounty, or breaks one boss seal. A wrong answer costs 10% of your gold and halves hero damage for 20 seconds. Keys 1–6 answer, Enter goes to the next question.</p>
+  </div>
+</div></section>
+
+<style>
+.shop{background:var(--bg)}
+.shop .wrap{padding-block:24px}
+.shop h2{font-size:30px;color:var(--parch)}
+.sh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.qty{display:flex;gap:6px}.qty button{background:var(--panel);color:var(--txt);border:2px solid var(--dim);min-width:56px}
+.qty button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+#heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.hero{background:var(--panel);border:3px solid #000;border-radius:12px;padding:12px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;align-items:center}
+.hero svg{grid-row:span 2;width:48px;height:48px}
+.hero h3{font-size:18px;color:var(--parch)}
+.hero .s{font-size:13px;color:var(--dim)}
+.hero button{grid-column:1/-1;background:var(--gold);color:var(--ink);font-weight:800;margin-top:6px}
+.hero.locked{opacity:.5}
+</style>
+<section class="shop"><div class="wrap">
+  <div class="sh"><h2>Hire your firm</h2>
+    <div class="qty" role="group" aria-label="Buy quantity"><button data-q="1" aria-pressed="true">×1</button><button data-q="10">×10</button><button data-q="25">×25</button><button data-q="max">Max</button></div></div>
+  <div id="heroes"></div>
+</div></section>
+
+<style>
+.asc{background:var(--deep);border-top:4px solid #000}
+.asc .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;padding-block:28px}
+.asc h2{font-size:30px;color:var(--parch);margin-bottom:10px}
+.asc p{margin:0 0 10px;color:var(--dim);max-width:60ch}
+.big{font:700 40px "Pixelify Sans";color:var(--gold)}
+.req{list-style:none;padding:0;margin:0 0 12px}.req li{padding:4px 0}.req li::before{content:"✗ ";color:var(--hot);font-weight:800}.req li.ok::before{content:"✓ ";color:var(--ok)}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:14px;background:#000;border-radius:4px;overflow:hidden}.track i{display:block;height:100%}
+.row .n{text-align:right;color:var(--dim)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<section class="asc"><div class="wrap">
+  <div>
+    <h2>Ascend</h2>
+    <p>Resets your gold, heroes and zone. In exchange you get <b>credits</b>, and each credit permanently adds +10% to all damage and bounties. You earn credits from your highest zone and from questions you've newly mastered (answered right twice, with your last answer right).</p>
+    <div class="big" id="ascGain">+0</div>
+    <ul class="req" id="ascReq"></ul>
+    <button class="btn" id="ascend" disabled>Ascend</button>
+  </div>
+  <div>
+    <h2>Topic accuracy</h2>
+    <div id="tbars"></div>
+    <div class="tools"><button class="ghost" id="copyMiss">Copy miss log (CSV)</button><button class="ghost" id="reset">Wipe save</button></div>
+    <p id="msg" style="font-size:14px"></p>
+  </div>
+</div></section>
+
+<style>
+dialog{max-width:min(680px,94vw);width:100%;border:4px solid #000;border-radius:14px;background:var(--parch);color:var(--ink);padding:22px}
+dialog::backdrop{background:rgba(0,15,15,.75)}
+dialog h2{font-size:30px;margin-bottom:8px}
+dialog textarea{width:100%;min-height:150px;font:14px/1.4 ui-monospace,monospace;border:2px solid var(--ink);border-radius:8px;padding:8px}
+dialog code{background:#fff;padding:1px 5px;border-radius:4px;font-size:13px}
+.dl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dk{background:var(--ink);color:var(--parch);font-weight:800}
+.ol{background:transparent;border:2px solid var(--ink);color:var(--ink)}
+</style>
+<dialog id="esc">
+  <h2>Offline earnings in escrow</h2>
+  <p>While you were away (<b id="escT"></b>), your firm earned <b id="escAmt" style="font-size:22px"></b> gold.</p>
+  <p>You can <b>claim 25% now</b>, or <b>clear a review</b> (3 correct answers drawn from questions you've missed) to release all of it.</p>
+  <div class="dl"><button class="dk" id="escReview">Clear review for 100%</button><button class="ol" id="escTake">Claim 25% now</button></div>
+</dialog>
+<dialog id="imp">
+  <h2>Load your question bank</h2>
+  <p style="font-size:15px">Upload or paste <b>CSV</b>, TSV or <b>JSON</b>. Columns are matched by name: <code>question</code>/<code>stem</code>, choices in <code>A</code>–<code>F</code> or <code>Option A</code> columns (or one <code>choices</code> column split by <code>|</code>), <code>answer</code> as a letter, number or the exact choice text, plus optional <code>topic</code> and <code>explanation</code>. Loading a bank keeps your game progress.</p>
+  <input type="file" id="file" accept=".csv,.tsv,.txt,.json">
+  <p style="margin:10px 0 4px;font-size:14px">…or paste it here:</p>
+  <textarea id="paste" placeholder="Paste CSV or JSON"></textarea>
+  <div id="impRes" style="font-weight:700;margin-top:8px"></div>
+  <div class="dl"><button class="dk" id="doImp">Load bank</button><button class="ol" id="closeImp">Close</button></div>
+  <p style="font-size:13px;margin-top:10px">Saved in this browser only.</p>
+</dialog>
+
+<script>
+{
+/* Sample demo questions — replaced when a bank is loaded */
+const DEMO=[
+{q:"The FBAR (FinCEN Form 114) is filed with which agency?",c:["The IRS, attached to Form 1040","FinCEN, electronically through the BSA E-Filing System","The Social Security Administration","The state department of revenue"],a:1,t:"Foreign reporting",e:"The FBAR goes to FinCEN separately from the income tax return. Form 8938 is the one attached to the return."},
+{q:"An FBAR filing requirement is triggered when the aggregate maximum value of foreign financial accounts exceeds what amount at any time during the calendar year?",c:["$5,000","$10,000","$50,000","$100,000"],a:1,t:"Foreign reporting",e:"31 CFR 1010.306(c): aggregate value over $10,000 at any time during the year."},
+{q:"Which statement about Form 8938 is correct?",c:["It is filed with FinCEN instead of the tax return","It is attached to the taxpayer's income tax return","It is never required if an FBAR is filed","It applies only to accounts over $1,000,000"],a:1,t:"Foreign reporting",e:"Form 8938 (IRC §6038D) is attached to the return. Filing an FBAR does not get you out of filing Form 8938. Look out for absolute words like \"never.\""},
+{q:"What is the net investment income tax rate under IRC §1411?",c:["0.9%","2.9%","3.8%","15%"],a:2,t:"NIIT",e:"§1411(a)(1) sets the rate at 3.8%. The 0.9% rate is the Additional Medicare Tax on wages and SE income."},
+{q:"For married filing jointly, the NIIT threshold amount of modified AGI is:",c:["$125,000","$200,000","$250,000","$300,000"],a:2,t:"NIIT",e:"§1411(b): $250,000 for MFJ, $125,000 for MFS and $200,000 for everyone else. These amounts are not indexed for inflation."},
+{q:"Which form is used to figure the kiddie tax for a child whose parent does not elect to report the child's income on the parent's return?",c:["Form 8814","Form 8615","Form 8863","Form 2210"],a:1,t:"Kiddie tax",e:"Form 8615 figures the tax on the child's own return. Form 8814 is the parent's election to report the child's income."},
+{q:"For the qualifying child age test, a full-time student must be younger than what age at the end of the year (and younger than the taxpayer or spouse)?",c:["19","21","24","26"],a:2,t:"Dependents",e:"§152(c)(3): under 19, or under 24 if a full-time student. The age test doesn't apply to a child who is permanently and totally disabled."}
+];
+const HEROES=[
+ ["Seasonal intern",10,1.5],["Bookkeeper",50,5],["Staff accountant",250,22],["Payroll specialist",1000,74],
+ ["Senior preparer",4000,245],["Enrolled agent",20000,976],["Tax manager",100000,3725],["Audit rep",400000,10859],
+ ["Partner",2.5e6,47143],["Tax Court judge",1.5e7,186000]
+];
+const KEY="auditidle.v1",L="ABCDEF",GROW=1.07,BOSS_T=120,OFF_CAP=8*3600;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hash=s=>{let h=5381;for(const ch of s)h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)};
+const SUF=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+function fmt(n){if(!isFinite(n))return"∞";if(n<1000)return n<10&&n%1?n.toFixed(1):Math.floor(n).toLocaleString("en-US");const e=Math.floor(Math.log10(n)/3);if(e<SUF.length)return(n/10**(e*3)).toFixed(2).replace(/\.?0+$/,"")+SUF[e];return n.toExponential(2).replace("+","")}
+function dur(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:m?`${m}m`:`${s}s`}
+let S,qty="1";
+
+function fresh(){return{bank:withIds(DEMO),demo:true,stats:{},hist:[],turn:0,gold:0,lv:HEROES.map((_,i)=>i===0?1:0),zone:1,maxZone:1,kills:0,souls:0,mastered:[],boss:null,debuffUntil:0,escrow:null,cur:null,answered:false,seen:Date.now(),mon:null}}
+function withIds(b){return b.map(q=>({...q,id:q.id||hash(q.q+"|"+q.c.join("|"))}))}
+function save(){S.seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- economy ---------- */
+const soulMult=()=>1+S.souls*0.1;
+const heroMult=l=>2**[10,25,50,100,200,400].filter(x=>l>=x).length;
+function heroDps(i){const l=S.lv[i];return l?HEROES[i][2]*l*heroMult(l):0}
+function rawDps(){return HEROES.reduce((a,_,i)=>a+heroDps(i),0)*soulMult()}
+function dps(){return rawDps()*(Date.now()<S.debuffUntil?0.5:1)}
+function monHp(z){return Math.ceil(10*1.55**(z-1)+(z-1)*10)}
+function monGold(z){return Math.max(1,Math.ceil(monHp(z)/9))}
+function cost(i,n){const b=HEROES[i][1]*GROW**S.lv[i];return b*(GROW**n-1)/(GROW-1)}
+function maxBuy(i){const b=HEROES[i][1]*GROW**S.lv[i];if(S.gold<b)return 0;return Math.floor(Math.log(S.gold*(GROW-1)/b+1)/Math.log(GROW))}
+const isBossZone=z=>z%5===0;
+function sealsFor(z){return 3+Math.floor(z/25)}
+
+/* ---------- monsters ---------- */
+const ADJ=["Phantom","Ledger","Grim","Shadow","Rogue","Spectral","Iron","Tangled"],NOUN=["Wraith","Golem","Hydra","Imp","Basilisk","Gargoyle","Wyrm","Specter"];
+function spawn(){
+  const z=S.zone,h=parseInt(hash("z"+z+"k"+S.kills+"t"+S.turn),36);
+  const boss=isBossZone(z)&&!!S.boss;
+  S.mon={hp:monHp(z),max:monHp(z),hue:(z*47)%360,seed:h,name:boss?`Zone ${z} Examiner`:`${ADJ[h%8]} ${NOUN[(h>>3)%8]}`,boss};
+  drawMon();
+}
+function monSVG(m){
+  const c=m.boss?"#b8323a":`hsl(${m.hue} 60% 55%)`,d=m.boss?"#6b141c":`hsl(${m.hue} 55% 33%)`,horns=m.seed%3,eyes=m.boss?1:1+(m.seed>>5)%3;
+  let e="";for(let i=0;i<eyes;i++){const x=60+(i-(eyes-1)/2)*20,r=m.boss?12:9;e+=`<circle cx="${x}" cy="66" r="${r}" fill="#fff"/><circle cx="${x+2}" cy="68" r="${r/2}" fill="#08262a"/>`}
+  const hn=m.boss?`<path d="M30 46 L40 14 L50 40 L60 8 L70 40 L80 14 L90 46Z" fill="#ffd24a" stroke="#000" stroke-width="2"/>`:horns===0?`<path d="M30 52 L18 18 L46 42Z M90 52 L102 18 L74 42Z" fill="${d}"/>`:horns===1?`<path d="M40 40 Q30 10 52 30Z M80 40 Q90 10 68 30Z" fill="#f6ecd2"/>`:`<circle cx="60" cy="22" r="7" fill="#ff6b4a"/><path d="M60 28 V40" stroke="${d}" stroke-width="4"/>`;
+  return`<ellipse cx="60" cy="134" rx="40" ry="5" fill="#000" opacity=".35"/>${hn}
+  <path d="M18 120 Q14 50 60 38 Q106 50 102 120 Q92 132 82 120 Q72 132 60 120 Q48 132 38 120 Q28 132 18 120Z" fill="${c}"/>
+  <path d="M28 104 Q60 118 92 104" fill="none" stroke="${d}" stroke-width="3"/>${e}
+  <path d="M42 90 Q60 104 78 90 Z" fill="#08262a"/><path d="M48 91 l4 6 l4-5 l4 6 l4-6 l4 5 l4-6" fill="#fff"/>
+  ${m.boss?`<rect x="66" y="96" width="26" height="18" rx="2" fill="#f6ecd2" transform="rotate(-8 79 105)"/><text x="69" y="109" font-size="8" font-family="Pixelify Sans" fill="#22180f" transform="rotate(-8 79 105)">NOTICE</text>`:""}`;
+}
+function heroIcon(i){const hue=(i*36+170)%360;return`<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="hsl(${hue} 45% 28%)"/><path d="M10 46 L16 28 H32 L38 46Z" fill="hsl(${hue} 60% 60%)"/><circle cx="24" cy="20" r="8" fill="#f1c9a5"/><rect x="${16}" y="${9+(i%3)}" width="16" height="${4+i%2*2}" rx="2" fill="hsl(${(hue+180)%360} 60% 45%)"/>${i>=5?`<circle cx="24" cy="36" r="3" fill="#ffd24a"/>`:""}</svg>`}
+
+/* ---------- questions ---------- */
+function st(id){return S.stats[id]||(S.stats[id]={r:0,w:0,t:-99,last:null})}
+function weight(q){const s=S.stats[q.id];let x=!s?2.5:(1+s.w*3)/(1+s.r);if(s&&S.turn-s.t<6)x*=0.03;return x}
+function pickQ(){
+  let p=S.bank;
+  if(S.escrow&&S.escrow.review){const m=p.filter(q=>S.stats[q.id]?.w);if(m.length)p=m}
+  const w=p.map(weight);let x=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<p.length;i++){x-=w[i];if(x<=0)return p[i]}return p[p.length-1];
+}
+function order(q){const idx=q.c.map((_,i)=>i);if(!q.c.some(c=>/\b(above|both|neither|all of|none of)\b/i.test(c)))for(let i=idx.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[idx[i],idx[j]]=[idx[j],idx[i]]}return idx}
+function nextQ(){const q=pickQ();S.cur={id:q.id,order:order(q),pick:null,msg:""};S.answered=false;S.turn++;drawQ();save()}
+function drawQ(){
+  const c=S.cur,q=S.bank.find(x=>x.id===c.id);
+  $("mode").textContent=S.escrow?.review?`Escrow review: ${S.escrow.need} more correct to release ${fmt(S.escrow.amt)} gold`:S.boss?"Boss fight: each correct answer breaks a seal":"";
+  $("qtopic").textContent=q.t;$("stem").textContent=q.q;
+  $("choices").innerHTML=c.order.map((oi,k)=>`<button class="ch" data-k="${k}"><b>${L[k]}</b><span>${esc(q.c[oi])}</span></button>`).join("");
+  $("fb").style.display="none";
+  if(S.answered)showResult(c.pick,false);
+}
+function pop(txt,col){const f=document.createElement("div");f.className="pop";f.textContent=txt;if(col)f.style.color=col;f.style.left=(40+Math.random()*40)+"%";f.style.top="30%";$("field").appendChild(f);setTimeout(()=>f.remove(),1000)}
+function shake(){const m=$("mon");m.classList.remove("hit");void m.getBoundingClientRect();m.classList.add("hit")}
+function answer(k){
+  const c=S.cur,q=S.bank.find(x=>x.id===c.id),right=c.order[k]===q.a,s=st(q.id);
+  s.t=S.turn;s.last=right;right?s.r++:s.w++;S.hist.push(right?1:0);if(S.hist.length>40)S.hist.shift();
+  c.pick=k;S.answered=true;let msg="";
+  if(right){
+    const streak=S.hist.slice().reverse().findIndex(x=>!x);const sk=streak<0?S.hist.length:streak,sm=1+0.25*Math.min(sk,8);
+    if(S.escrow?.review){S.escrow.need--;if(S.escrow.need<=0){S.gold+=S.escrow.amt;msg=`Escrow released: +${fmt(S.escrow.amt)} gold. `;pop("+"+fmt(S.escrow.amt));S.escrow=null}}
+    if(S.boss){S.boss.seals--;shake();pop("Seal broken","#ff6b4a");if(S.boss.seals<=0){const g=monGold(S.zone)*25*soulMult();S.gold+=g;msg+=`Examiner defeated! +${fmt(g)} gold. Zone ${S.zone+1} unlocked.`;S.boss=null;S.zone++;S.maxZone=Math.max(S.maxZone,S.zone);S.kills=0;spawn()}}
+    else{const g=monGold(S.zone)*15*sm*soulMult();S.gold+=g;pop("+"+fmt(g));shake();msg+=`Bounty +${fmt(g)} gold${sk>1?` (${sk} streak, ×${sm.toFixed(2)})`:""}.`;kill(false)}
+  }else{
+    const lost=S.gold*0.1;S.gold-=lost;S.debuffUntil=Date.now()+20000;
+    if(S.boss)S.boss.seals=Math.min(S.boss.max,S.boss.seals+1);
+    msg=`−${fmt(lost)} gold, and your heroes deal half damage for 20 seconds${S.boss?". A seal was restored":""}.`;
+  }
+  c.msg=msg;showResult(k,true);
+}
+function showResult(k,live){
+  const c=S.cur,q=S.bank.find(x=>x.id===c.id),rk=c.order.indexOf(q.a),right=c.order[k]===q.a;
+  document.querySelectorAll(".ch").forEach((b,i)=>{b.disabled=true;if(i===rk)b.classList.add("right");else if(i===k)b.classList.add("wrong")});
+  $("fb").className=right?"ok":"no";$("fb").style.display="block";
+  $("fbh").textContent=right?"Correct":`Not quite · answer is ${L[rk]}`;
+  $("fbt").innerHTML=(q.e?`<p>${esc(q.e)}</p>`:"")+(c.msg?`<p style="font-weight:800">${esc(c.msg)}</p>`:"");
+  if(live){drawAll();save();$("next").focus({preventScroll:true})}
+}
+
+/* ---------- loop ---------- */
+function kill(fromDps){
+  if(S.mon.boss)return;
+  if(fromDps){const g=monGold(S.zone)*soulMult();S.gold+=g}
+  S.kills++;
+  if(S.kills>=10&&!isBossZone(S.zone)&&S.zone===S.maxZone){S.zone++;S.maxZone=S.zone;S.kills=0}
+  spawn();
+}
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(1,(now-last)/1000);last=now;
+  if(S.boss){S.boss.t-=dt;if(S.boss.t<=0){S.boss=null;S.zone=Math.max(1,S.zone-1);S.kills=10;$("msg").textContent="The examiner's clock ran out. You've been sent back a zone to farm.";spawn();if(!S.answered)drawQ()}}
+  else if(S.mon){S.mon.hp-=dps()*dt;let guard=0;while(S.mon.hp<=0&&guard++<50){const over=-S.mon.hp;kill(true);S.mon.hp-=over}}
+  drawLive();
+}
+function startBoss(){if(!isBossZone(S.zone)||S.boss)return;const n=sealsFor(S.zone);S.boss={seals:n,max:n,t:BOSS_T};spawn();if(!S.answered)drawQ();drawLive()}
+
+/* ---------- drawing ---------- */
+function drawMon(){$("mon").innerHTML=monSVG(S.mon);$("mname").textContent=S.mon.name}
+function drawLive(){
+  $("gold").textContent=fmt(S.gold);$("dps").textContent=fmt(dps());$("zone").textContent=S.zone;$("souls").textContent=S.souls;
+  const b=S.boss;
+  $("hpbar").style.display=b?"none":"block";$("seals").style.display=b?"flex":"none";
+  if(b){const s=Array.from({length:b.max},(_,i)=>`<span class="${i<b.seals?"":"off"}"></span>`).join("");if($("seals").dataset.s!==s){$("seals").innerHTML=s;$("seals").dataset.s=s}
+    $("msub").textContent=`${b.seals} seal${b.seals===1?"":"s"} left · ${Math.ceil(b.t)}s · heroes can't hurt examiners`}
+  else{$("mhp").style.width=Math.max(0,S.mon.hp/S.mon.max*100)+"%";
+    $("msub").textContent=isBossZone(S.zone)?`Boss zone: farming for ${fmt(monGold(S.zone))} gold a kill. Challenge the examiner when you're ready.`:S.zone<S.maxZone?`Farming zone ${S.zone} · ${fmt(monGold(S.zone))} gold a kill`:`${S.kills}/10 kills to advance · ${fmt(monGold(S.zone))} gold a kill`}
+  $("debuff").style.display=Date.now()<S.debuffUntil?"block":"none";
+  $("boss").style.display=isBossZone(S.zone)&&!b?"":"none";
+  $("prevZ").disabled=S.zone<=1||!!b;$("nextZ").disabled=S.zone>=S.maxZone||!!b;
+  HEROES.forEach((h,i)=>{const n=qty==="max"?Math.max(1,maxBuy(i)):+qty,c=cost(i,n),el=heroEls[i];if(!el)return;
+    el.btn.disabled=S.gold<c;el.btn.textContent=`Hire ×${n} · ${fmt(c)} gold`;el.lv.textContent=`Lv ${S.lv[i]} · ${fmt(heroDps(i)*soulMult())} DPS`;
+    el.box.classList.toggle("locked",S.lv[i]===0&&S.gold<HEROES[i][1])});
+}
+let heroEls=[];
+function drawHeroes(){
+  $("heroes").innerHTML=HEROES.map((h,i)=>`<div class="hero" data-i="${i}">${heroIcon(i)}<h3>${h[0]}</h3><span class="s"></span><button></button></div>`).join("");
+  heroEls=[...document.querySelectorAll(".hero")].map(box=>({box,btn:box.querySelector("button"),lv:box.querySelector(".s")}));
+}
+function topics(){return[...new Set(S.bank.map(q=>q.t))].sort()}
+function mastered(){return S.bank.filter(q=>{const s=S.stats[q.id];return s&&s.r>=2&&s.last}).map(q=>q.id)}
+function ascInfo(){
+  const m=mastered(),newM=m.filter(id=>!S.mastered.includes(id)).length;
+  const recent=S.hist.slice(-20),acc=recent.length?recent.reduce((a,b)=>a+b,0)/recent.length:0;
+  const gain=Math.floor(S.maxZone/5)+newM;
+  const reqs=[[S.maxZone>=10,`Reach zone 10 (best: ${S.maxZone})`],[recent.length>=20,`Answer at least 20 questions (${recent.length}/20)`],[acc>=0.8,`80%+ on your last 20 answers (${Math.round(acc*100)}%)`],[gain>0,"Earn at least 1 credit"]];
+  return{gain,newM,reqs,ok:reqs.every(r=>r[0]),m};
+}
+function drawAll(){
+  drawLive();
+  const a=ascInfo();$("ascGain").textContent=`+${a.gain} credit${a.gain===1?"":"s"}`+(a.newM?` (${a.newM} from newly mastered questions)`:"");
+  $("ascReq").innerHTML=a.reqs.map(r=>`<li class="${r[0]?"ok":""}">${esc(r[1])}</li>`).join("");$("ascend").disabled=!a.ok;
+  $("tbars").innerHTML=topics().map(t=>{let r=0,w=0;S.bank.forEach(q=>{if(q.t===t&&S.stats[q.id]){r+=S.stats[q.id].r;w+=S.stats[q.id].w}});const n=r+w,p=n?Math.round(r/n*100):0;
+    const col=!n?"#2a6a62":p>=80?"var(--ok)":p>=60?"var(--gold)":"var(--hot)";
+    return`<div class="row"><span class="t" title="${esc(t)}">${esc(t)}</span><div class="track"><i style="width:${n?p:100}%;background:${col}"></i></div><span class="n">${n?p+"% · "+n:"unseen"}</span></div>`}).join("");
+}
+
+/* ---------- import ---------- */
+function parseDelim(t){
+  const first=t.split(/\r?\n/)[0]||"";const d=first.split("\t").length>first.split(",").length?"\t":",";
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===d){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);f="";if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);
+  if(rows.length<2)return[];const h=rows[0];return rows.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""])));
+}
+const norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,"");
+function toQ(o){
+  const keys=Object.keys(o),N={};keys.forEach(k=>N[norm(k)]=k);
+  const get=l=>{for(const k of l)if(N[k]!=null&&String(o[N[k]]).trim()!=="")return o[N[k]];return null};
+  const stem=get(["question","prompt","stem","q","questiontext","text"]);
+  let ch=[];const arr=get(["choices","options","answers"]);
+  if(Array.isArray(arr))ch=arr.map(String);else if(typeof arr==="string"&&arr.includes("|"))ch=arr.split("|");
+  if(!ch.length)ch=keys.filter(k=>/^(option|opt|choice)?([a-f]|[1-6])$/.test(norm(k))).sort((x,y)=>norm(x).slice(-1).localeCompare(norm(y).slice(-1))).map(k=>String(o[k]??""));
+  ch=ch.map(s=>s.trim()).filter(Boolean);
+  const ans=get(["answer","correct","correctanswer","key","answerkey","correctoption","correctchoice","solution"]);
+  if(!stem)return{err:"no question text"};if(ch.length<2)return{err:"fewer than 2 choices"};if(ans==null)return{err:"no answer"};
+  let a=-1;const raw=String(ans).trim(),s=raw.replace(/^[(\[]|[)\].:]$/g,"").trim();
+  if(typeof ans==="number")a=ans>=1&&ans<=ch.length?ans-1:-1;
+  else if(/^[a-f]$/i.test(s))a=L.indexOf(s.toUpperCase());else if(/^[1-6]$/.test(s))a=+s-1;
+  else a=ch.findIndex(c=>c.toLowerCase()===raw.toLowerCase());
+  if(a<0||a>=ch.length)return{err:`answer "${raw}" doesn't match a choice`};
+  return{q:String(stem).trim(),c:ch,a,t:String(get(["topic","domain","section","category","unit","chapter","subject"])||"General").trim(),e:String(get(["explanation","rationale","why","reason","citation","reference","notes"])||"").trim()};
+}
+function parseBank(txt){
+  txt=txt.replace(/^\uFEFF/,"").trim();let rows;
+  if(txt.startsWith("[")||txt.startsWith("{")){let j=JSON.parse(txt);if(!Array.isArray(j))j=j.questions||j.items||j.data||Object.values(j).find(Array.isArray)||[];rows=j}else rows=parseDelim(txt);
+  const ok=[],bad=[];rows.forEach((r,i)=>{const q=toQ(r);q.err?bad.push(`Row ${i+2}: ${q.err}`):ok.push(q)});return{ok,bad};
+}
+
+/* ---------- events ---------- */
+$("choices").addEventListener("click",e=>{const b=e.target.closest(".ch");if(b&&!S.answered)answer(+b.dataset.k)});
+$("next").addEventListener("click",nextQ);
+addEventListener("keydown",e=>{
+  if(document.querySelector("dialog[open]")||/input|textarea/i.test(e.target.tagName))return;
+  if(!S.answered&&/^[1-6]$/.test(e.key)){const k=+e.key-1;if(k<S.cur.order.length)answer(k)}
+  else if(S.answered&&e.key==="Enter"){e.preventDefault();nextQ()}
+});
+$("heroes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.closest(".hero").dataset.i;
+  const n=qty==="max"?maxBuy(i):+qty;if(n<1)return;const c=cost(i,n);if(S.gold>=c){S.gold-=c;S.lv[i]+=n;drawAll();save()}});
+document.querySelector(".qty").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;qty=b.dataset.q;document.querySelectorAll(".qty button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawLive()});
+$("boss").addEventListener("click",startBoss);
+$("prevZ").addEventListener("click",()=>{if(S.zone>1){S.zone--;S.kills=0;spawn();drawLive()}});
+$("nextZ").addEventListener("click",()=>{if(S.zone<S.maxZone){S.zone++;S.kills=0;spawn();drawLive()}});
+$("ascend").addEventListener("click",e=>{const b=e.currentTarget,a=ascInfo();if(!a.ok)return;
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`Confirm: reset for +${a.gain}`;setTimeout(()=>{delete b.dataset.arm;b.textContent="Ascend"},4000);return}
+  delete b.dataset.arm;b.textContent="Ascend";
+  S.souls+=a.gain;S.mastered=[...new Set(S.mastered.concat(a.m))];S.gold=0;S.lv=HEROES.map((_,i)=>i===0?1:0);S.zone=1;S.maxZone=1;S.kills=0;S.boss=null;S.hist=[];
+  $("msg").textContent=`Ascended with ${S.souls} credits: +${S.souls*10}% to all damage and bounties.`;spawn();drawAll();save()});
+$("reset").addEventListener("click",e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Click again to wipe everything";setTimeout(()=>{delete b.dataset.arm;b.textContent="Wipe save"},3000);return}
+  const bank=S.bank,demo=S.demo;S=fresh();S.bank=bank;S.demo=demo;delete b.dataset.arm;b.textContent="Wipe save";spawn();nextQ();drawAll()});
+$("copyMiss").addEventListener("click",async()=>{const q2=s=>`"${String(s).replace(/"/g,'""')}"`;
+  const rows=S.bank.filter(q=>S.stats[q.id]?.w).sort((a,b)=>S.stats[b.id].w-S.stats[a.id].w).map(q=>[q.t,q.q,q.c[q.a],S.stats[q.id].w,S.stats[q.id].r].map(q2).join(","));
+  try{await navigator.clipboard.writeText(["topic,question,correct_answer,misses,correct"].concat(rows).join("\n"));$("msg").textContent=`Copied ${rows.length} rows.`}catch(err){$("msg").textContent="Clipboard blocked by the browser."}});
+$("openImp").addEventListener("click",()=>{$("impRes").textContent="";$("imp").showModal()});
+$("closeImp").addEventListener("click",()=>$("imp").close());
+$("file").addEventListener("change",async e=>{const f=e.target.files[0];if(f)$("paste").value=await f.text()});
+$("doImp").addEventListener("click",()=>{
+  let r;try{r=parseBank($("paste").value)}catch(err){$("impRes").textContent="Couldn't read that: "+err.message;return}
+  if(!r.ok.length){$("impRes").innerHTML="No usable questions found."+(r.bad.length?"<br>"+r.bad.slice(0,5).map(esc).join("<br>"):"");return}
+  S.bank=withIds(r.ok);S.demo=false;nextQ();drawAll();
+  $("impRes").innerHTML=`Loaded ${r.ok.length} questions across ${topics().length} topics.`+(r.bad.length?` Skipped ${r.bad.length}:<br>`+r.bad.slice(0,8).map(esc).join("<br>"):"");$("paste").value="";
+});
+$("escTake").addEventListener("click",()=>{S.gold+=S.escrow.amt*0.25;pop("+"+fmt(S.escrow.amt*0.25));S.escrow=null;$("esc").close();if(!S.answered)drawQ();drawAll();save()});
+$("escReview").addEventListener("click",()=>{S.escrow.review=true;$("esc").close();if(!S.answered)drawQ();save()});
+addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+
+/* ---------- boot ---------- */
+function start(d){
+  S=d&&d.lv?d:null;
+  if(!S){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}}
+  if(!S||!S.lv)S=fresh();
+  drawHeroes();
+  if(!S.mon)spawn();else drawMon();
+  const away=(Date.now()-(S.seen||Date.now()))/1000;
+  if(away>60&&!S.boss&&rawDps()>0&&!S.escrow){
+    const t=Math.min(away,OFF_CAP),z=S.zone,amt=rawDps()/monHp(z)*monGold(z)*soulMult()*t;
+    if(amt>=1){S.escrow={amt,need:3,review:false};$("escT").textContent=dur(t)+(away>OFF_CAP?" (capped at 8h)":"");$("escAmt").textContent=fmt(amt);try{$("esc").showModal()}catch(e){}}
+  }else if(S.escrow&&!S.escrow.review){$("escT").textContent="earlier";$("escAmt").textContent=fmt(S.escrow.amt);try{$("esc").showModal()}catch(e){}}
+  if(S.cur&&S.bank.some(q=>q.id===S.cur.id))drawQ();else nextQ();
+  drawAll();save();
+  const loop=now=>{tick(now);requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  setInterval(()=>{save();drawAll()},5000);
+}
+window.claude?.hot?.snapshot(()=>({...S,seen:Date.now()}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
